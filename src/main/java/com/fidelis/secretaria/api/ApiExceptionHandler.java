@@ -17,6 +17,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.fidelis.secretaria.institution.adapter.InstitutionForbiddenException;
 import com.fidelis.secretaria.institution.domain.InstitutionNameRequiredException;
+import com.fidelis.secretaria.student.domain.StudentNameRequiredException;
+import com.fidelis.secretaria.student.domain.StudentInstitutionRequiredException;
+import com.fidelis.secretaria.enrollment.domain.EnrollmentExceptions.*;
+import com.fidelis.secretaria.enrollment.adapter.EnrollmentController.InvalidSuspensionDateException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -28,6 +32,34 @@ public class ApiExceptionHandler {
     @ExceptionHandler(InstitutionForbiddenException.class)
     ResponseEntity<Map<String, String>> handleForbidden(InstitutionForbiddenException exception) {
         return error(HttpStatus.FORBIDDEN, exception.getMessage());
+    }
+
+    @ExceptionHandler({
+            StudentNameRequiredException.class,
+            StudentInstitutionRequiredException.class,
+            StudentIdRequiredException.class,
+            InstitutionIdRequiredException.class,
+            EnrollmentIdRequiredException.class,
+            SuspensionReasonRequiredException.class,
+            SuspensionDateRequiredException.class,
+            InvalidSuspensionDateException.class
+    })
+    ResponseEntity<Map<String, String>> handleBadRequest(RuntimeException exception) {
+        return error(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(EnrollmentNotFoundException.class)
+    ResponseEntity<Map<String, String>> handleEnrollmentNotFound(EnrollmentNotFoundException exception) {
+        return error(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler({
+            SourceEnrollmentNotActiveException.class,
+            EnrollmentNotActiveException.class,
+            EnrollmentNotSuspendedException.class
+    })
+    ResponseEntity<Map<String, String>> handleEnrollmentConflict(RuntimeException exception) {
+        return error(HttpStatus.CONFLICT, exception.getMessage());
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
