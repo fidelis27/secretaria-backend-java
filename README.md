@@ -4,8 +4,9 @@ Java/Spring Boot rewrite of [secretaria-backend](https://github.com/fidelis27/se
 The migration is being delivered in reviewed stages. The current stages provide
 the application foundation, MariaDB connectivity, compatible SQL migrations,
 the public database health check, and Supabase OIDC authentication bound to
-pre-provisioned local users. Business API routes and domain events are still
-being migrated.
+pre-provisioned local users. The institution list and create endpoints are
+available; the remaining business routes and domain events are still being
+migrated.
 
 ## Requirements
 
@@ -29,6 +30,15 @@ in `Authorization: Bearer <token>` and an active pre-provisioned local user
 matched by token subject or first-login email. Set `OIDC_ISSUER` in `.env` to
 your Supabase issuer URL, including `/auth/v1`. The database is persisted in
 the `mariadb_data` volume.
+
+## Implemented routes
+
+- `GET /institutions`: superadmins see all institutions; other users see only
+  institutions associated with one of their groups.
+- `POST /institutions`: superadmin only. Accepts `{"name":"...","cnpj":"..."}`.
+
+In development, CORS allows loopback origins. In production, set
+`CORS_ORIGINS` to a comma-separated allowlist of frontend origins.
 
 To run the application directly, start MariaDB separately and provide the
 variables from `.env` to the process before running:
