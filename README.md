@@ -36,6 +36,11 @@ the `mariadb_data` volume.
 - `GET /institutions`: superadmins see all institutions; other users see only
   institutions associated with one of their groups.
 - `POST /institutions`: superadmin only. Accepts `{"name":"...","cnpj":"..."}`.
+- `GET /students` and `POST /students`: scoped lists and institution-admin creation.
+- `GET /enrollments` and `POST /enrollments`: scoped lists and institution-admin creation.
+- `POST /students/{studentId}/enrollments/{enrollmentId}/transfer`: transfer between institutions.
+- `POST /students/{studentId}/enrollments/{enrollmentId}/suspend`: suspend an active enrollment.
+- `POST /students/{studentId}/enrollments/{enrollmentId}/reopen`: reopen a suspended enrollment.
 
 In development, CORS allows loopback origins. In production, set
 `CORS_ORIGINS` to a comma-separated allowlist of frontend origins.
