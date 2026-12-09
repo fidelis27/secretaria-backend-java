@@ -1,10 +1,11 @@
 # Secretaria Backend (Java)
 
 Java/Spring Boot rewrite of [secretaria-backend](https://github.com/fidelis27/secretaria-backend).
-The migration is being delivered in reviewed stages; this first stage provides
+The migration is being delivered in reviewed stages. The current stages provide
 the application foundation, MariaDB connectivity, compatible SQL migrations,
-and the public database health check. Authentication and the business API are
-not part of this stage yet.
+the public database health check, and Supabase OIDC authentication bound to
+pre-provisioned local users. Business API routes and domain events are still
+being migrated.
 
 ## Requirements
 
@@ -23,7 +24,11 @@ not part of this stage yet.
 
 The server listens on port `3333` by default, applies pending migrations at
 startup, and exposes `GET /health`. A healthy response is `200`; an unavailable
-database returns `503`. The database is persisted in the `mariadb_data` volume.
+database returns `503`. All other routes require a valid Supabase access token
+in `Authorization: Bearer <token>` and an active pre-provisioned local user
+matched by token subject or first-login email. Set `OIDC_ISSUER` in `.env` to
+your Supabase issuer URL, including `/auth/v1`. The database is persisted in
+the `mariadb_data` volume.
 
 To run the application directly, start MariaDB separately and provide the
 variables from `.env` to the process before running:
