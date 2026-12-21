@@ -23,9 +23,36 @@ import com.fidelis.secretaria.student.domain.StudentInstitutionRequiredException
 import com.fidelis.secretaria.enrollment.domain.EnrollmentExceptions.*;
 import com.fidelis.secretaria.enrollment.adapter.EnrollmentController.InvalidSuspensionDateException;
 import com.fidelis.secretaria.user.domain.UserExceptions.*;
+import com.fidelis.secretaria.group.domain.GroupExceptions.*;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler({
+            GroupInstitutionRequiredException.class,
+            GroupNameRequiredException.class,
+            InvalidRoleException.class,
+            UserIdRequiredException.class
+    })
+    ResponseEntity<Map<String, String>> handleGroupBadRequest(RuntimeException exception) {
+        return error(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler({
+            GroupNotFoundException.class,
+            MembershipNotFoundException.class
+    })
+    ResponseEntity<Map<String, String>> handleGroupNotFound(RuntimeException exception) {
+        return error(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler({
+            LastAdminRequiredException.class,
+            DuplicateMembershipException.class
+    })
+    ResponseEntity<Map<String, String>> handleGroupConflict(RuntimeException exception) {
+        return error(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<Map<String, String>> handleAccessDenied(AccessDeniedException exception) {
         return error(HttpStatus.FORBIDDEN, "forbidden");

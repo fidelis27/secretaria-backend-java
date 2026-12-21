@@ -39,4 +39,17 @@ public class InstitutionAccessService {
                 institutionId);
         return count != null && count > 0;
     }
+
+    public boolean canManageGroup(LocalUserPrincipal user, String groupId) {
+        if (user.superAdmin()) {
+            return true;
+        }
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM member_groups WHERE user_id = ? "
+                        + "AND group_id = ? AND role = 'admin'",
+                Integer.class,
+                user.id(),
+                groupId);
+        return count != null && count > 0;
+    }
 }
