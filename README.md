@@ -38,6 +38,9 @@ the `mariadb_data` volume.
 - `POST /institutions`: superadmin only. Accepts `{"name":"...","cnpj":"..."}`.
 - `GET /users` and `POST /users`: superadmin only.
 - `PATCH /users/{userId}`: superadmin-only name/status updates.
+- `GET /groups` and `POST /groups`: scoped lists and superadmin creation.
+- `GET/POST/PATCH/DELETE /groups/{groupId}/members`: group membership management.
+- `GET /groups/{groupId}/candidates`: active users not yet in the group.
 - `GET /students` and `POST /students`: scoped lists and institution-admin creation.
 - `GET /enrollments` and `POST /enrollments`: scoped lists and institution-admin creation.
 - `POST /students/{studentId}/enrollments/{enrollmentId}/transfer`: transfer between institutions.
