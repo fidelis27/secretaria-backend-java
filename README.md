@@ -52,6 +52,9 @@ the `mariadb_data` volume.
 
 In development, CORS allows loopback origins. In production, set
 `CORS_ORIGINS` to a comma-separated allowlist of frontend origins.
+`/metrics` is restricted to superadmins and exposes request counters.
+`POST`, `PATCH`, `DELETE`, and `/events` use a per-user/IP token bucket;
+the default capacity is 120 requests per minute.
 
 To run the application directly, start MariaDB separately and provide the
 variables from `.env` to the process before running:

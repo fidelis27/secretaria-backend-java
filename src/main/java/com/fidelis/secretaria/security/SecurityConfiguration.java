@@ -30,7 +30,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import com.fidelis.secretaria.observability.ObservabilityFilter;
 
 @Configuration
 public class SecurityConfiguration {
@@ -93,7 +93,10 @@ public class SecurityConfiguration {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             LocalIdentityFilter identityFilter,
-            WebSocketBearerFilter webSocketBearerFilter)
+            WebSocketBearerFilter webSocketBearerFilter,
+            SecurityHeadersFilter securityHeadersFilter,
+            RateLimitFilter rateLimitFilter,
+            ObservabilityFilter observabilityFilter)
             throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
@@ -108,6 +111,9 @@ public class SecurityConfiguration {
                         .authenticationEntryPoint(jsonUnauthorizedEntryPoint()))
                 .addFilterBefore(webSocketBearerFilter, BearerTokenAuthenticationFilter.class)
                 .addFilterAfter(identityFilter, BearerTokenAuthenticationFilter.class)
+                .addFilterAfter(rateLimitFilter, LocalIdentityFilter.class)
+                .addFilterBefore(securityHeadersFilter, BearerTokenAuthenticationFilter.class)
+                .addFilterBefore(observabilityFilter, SecurityHeadersFilter.class)
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(jsonUnauthorizedEntryPoint())
                         .accessDeniedHandler((request, response, exception) -> {
