@@ -41,6 +41,9 @@ the `mariadb_data` volume.
 - `GET /groups` and `POST /groups`: scoped lists and superadmin creation.
 - `GET/POST/PATCH/DELETE /groups/{groupId}/members`: group membership management.
 - `GET /groups/{groupId}/candidates`: active users not yet in the group.
+- `GET /events/history`: newest persisted domain events, scoped by institution.
+- `GET /events`: WebSocket stream for scoped domain events. Send the Supabase
+  access token in the `bearer.<token>` WebSocket subprotocol.
 - `GET /students` and `POST /students`: scoped lists and institution-admin creation.
 - `GET /enrollments` and `POST /enrollments`: scoped lists and institution-admin creation.
 - `POST /students/{studentId}/enrollments/{enrollmentId}/transfer`: transfer between institutions.

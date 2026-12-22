@@ -20,17 +20,28 @@ import com.fidelis.secretaria.group.domain.GroupExceptions.*;
 import com.fidelis.secretaria.group.domain.Membership;
 import com.fidelis.secretaria.institution.application.InstitutionAccessService;
 import com.fidelis.secretaria.security.LocalUserPrincipal;
+import com.fidelis.secretaria.event.application.EventService;
 
 @RestController
 public class GroupController {
     private final GroupService groupService;
     private final InstitutionAccessService institutionAccessService;
+    private final EventService eventService;
 
     public GroupController(
             GroupService groupService,
             InstitutionAccessService institutionAccessService) {
+        this(groupService, institutionAccessService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public GroupController(
+            GroupService groupService,
+            InstitutionAccessService institutionAccessService,
+            EventService eventService) {
         this.groupService = groupService;
         this.institutionAccessService = institutionAccessService;
+        this.eventService = eventService;
     }
 
     @GetMapping("/groups")
@@ -78,7 +89,11 @@ public class GroupController {
             @PathVariable String userId,
             @RequestBody UpdateMembershipRequest request) {
         requireGroupExistsAndManaged(user, groupId);
-        return groupService.updateMembershipRole(groupId, userId, request.role());
+        Membership updated = groupService.updateMembershipRole(
+                groupId, userId, request.role());
+        publishMembershipEvent("GROUP_MEMBERSHIP_UPDATED", user, groupId, userId,
+                java.util.Map.of("role", updated.role()));
+        return updated;
     }
 
     @DeleteMapping("/groups/{groupId}/members/{userId}")
@@ -88,6 +103,7 @@ public class GroupController {
             @PathVariable String userId) {
         requireGroupExistsAndManaged(user, groupId);
         groupService.removeMembership(groupId, userId);
+        publishMembershipEvent("GROUP_MEMBERSHIP_REMOVED", user, groupId, userId, null);
         return ResponseEntity.noContent().build();
     }
 
@@ -114,5 +130,27 @@ public class GroupController {
     }
 
     public record UpdateMembershipRequest(String role) {
+    }
+
+    private void publishMembershipEvent(
+            String type,
+            LocalUserPrincipal actor,
+            String groupId,
+            String targetId,
+            Object after) {
+        if (eventService == null) {
+            return;
+        }
+        Group group = groupService.findById(groupId);
+        eventService.publishBestEffort(
+                type,
+                "backend.group",
+                null,
+                List.of(group.institutionId()),
+                java.util.Map.of(
+                        "actorId", actor.id(),
+                        "targetId", targetId,
+                        "before", java.util.Map.of(),
+                        "after", after == null ? java.util.Map.of() : after));
     }
 }
