@@ -18,17 +18,28 @@ import com.fidelis.secretaria.enrollment.domain.EnrollmentExceptions.*;
 import com.fidelis.secretaria.institution.application.InstitutionAccessService;
 import com.fidelis.secretaria.institution.adapter.InstitutionForbiddenException;
 import com.fidelis.secretaria.security.LocalUserPrincipal;
+import com.fidelis.secretaria.event.application.EventService;
 
 @RestController
 public class EnrollmentController {
     private final EnrollmentService enrollmentService;
     private final InstitutionAccessService institutionAccessService;
+    private final EventService eventService;
 
     public EnrollmentController(
             EnrollmentService enrollmentService,
             InstitutionAccessService institutionAccessService) {
+        this(enrollmentService, institutionAccessService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public EnrollmentController(
+            EnrollmentService enrollmentService,
+            InstitutionAccessService institutionAccessService,
+            EventService eventService) {
         this.enrollmentService = enrollmentService;
         this.institutionAccessService = institutionAccessService;
+        this.eventService = eventService;
     }
 
     @GetMapping("/enrollments")
@@ -47,8 +58,10 @@ public class EnrollmentController {
         if (!institutionAccessService.canEdit(user, request.institutionId())) {
             throw new InstitutionForbiddenException();
         }
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(enrollmentService.create(request.studentId(), request.institutionId()));
+        Enrollment created = enrollmentService.create(request.studentId(), request.institutionId());
+        publish("ENROLLMENT_CREATED", "backend.enrollment",
+                List.of(created.institutionId()), created);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PostMapping("/students/{studentId}/enrollments/{enrollmentId}/transfer")
@@ -63,8 +76,16 @@ public class EnrollmentController {
                 || !institutionAccessService.canEdit(user, request.institutionId())) {
             throw new InstitutionForbiddenException();
         }
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(enrollmentService.transfer(studentId, enrollmentId, request.institutionId()));
+        Enrollment destination = enrollmentService.transfer(
+                studentId, enrollmentId, request.institutionId());
+        publish("STUDENT_TRANSFERRED", "backend.enrollment",
+                List.of(existing.institutionId(), destination.institutionId()),
+                java.util.Map.of(
+                        "studentId", studentId,
+                        "sourceEnrollment", enrollmentId,
+                        "destinationEnrollment", destination.id(),
+                        "institutionId", destination.institutionId()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(destination);
     }
 
     @PostMapping("/students/{studentId}/enrollments/{enrollmentId}/suspend")
@@ -85,6 +106,13 @@ public class EnrollmentController {
             throw new InvalidSuspensionDateException();
         }
         enrollmentService.suspend(studentId, enrollmentId, request.reason(), suspendedAt);
+        publish("ENROLLMENT_SUSPENDED", "backend.enrollment",
+                List.of(existing.institutionId()),
+                java.util.Map.of(
+                        "studentId", studentId,
+                        "enrollmentId", enrollmentId,
+                        "reason", request.reason(),
+                        "date", request.date()));
         return ResponseEntity.ok(new StatusResponse("suspended"));
     }
 
@@ -99,6 +127,9 @@ public class EnrollmentController {
             throw new InstitutionForbiddenException();
         }
         enrollmentService.reopen(studentId, enrollmentId);
+        publish("ENROLLMENT_REOPENED", "backend.enrollment",
+                List.of(existing.institutionId()),
+                java.util.Map.of("studentId", studentId, "enrollmentId", enrollmentId));
         return ResponseEntity.ok(new StatusResponse("active"));
     }
 
@@ -117,6 +148,12 @@ public class EnrollmentController {
     public static class InvalidSuspensionDateException extends RuntimeException {
         public InvalidSuspensionDateException() {
             super("date must be RFC3339");
+        }
+    }
+
+    private void publish(String type, String source, List<String> institutionIds, Object payload) {
+        if (eventService != null) {
+            eventService.publishBestEffort(type, source, null, institutionIds, payload);
         }
     }
 }

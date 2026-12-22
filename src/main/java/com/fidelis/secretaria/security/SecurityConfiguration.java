@@ -30,6 +30,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 
 @Configuration
 public class SecurityConfiguration {
@@ -89,7 +90,10 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, LocalIdentityFilter identityFilter)
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            LocalIdentityFilter identityFilter,
+            WebSocketBearerFilter webSocketBearerFilter)
             throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
@@ -102,6 +106,7 @@ public class SecurityConfiguration {
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .jwt(Customizer.withDefaults())
                         .authenticationEntryPoint(jsonUnauthorizedEntryPoint()))
+                .addFilterBefore(webSocketBearerFilter, BearerTokenAuthenticationFilter.class)
                 .addFilterAfter(identityFilter, BearerTokenAuthenticationFilter.class)
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(jsonUnauthorizedEntryPoint())

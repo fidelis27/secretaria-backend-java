@@ -18,14 +18,22 @@ import com.fidelis.secretaria.security.LocalUserPrincipal;
 import com.fidelis.secretaria.user.application.UserService;
 import com.fidelis.secretaria.user.domain.User;
 import com.fidelis.secretaria.user.domain.UserExceptions.*;
+import com.fidelis.secretaria.event.application.EventService;
 
 @RestController
 @RequestMapping("/users")
 public class UserController {
     private final UserService userService;
+    private final EventService eventService;
 
     public UserController(UserService userService) {
+        this(userService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public UserController(UserService userService, EventService eventService) {
         this.userService = userService;
+        this.eventService = eventService;
     }
 
     @GetMapping
@@ -63,7 +71,26 @@ public class UserController {
                 && userService.countActiveSuperAdmins() <= 1) {
             throw new NoActiveSuperAdminException();
         }
-        return userService.update(userId, request.name(), request.status());
+        User updated = userService.update(userId, request.name(), request.status());
+        if (eventService != null) {
+            eventService.publishBestEffort(
+                    "USER_UPDATED",
+                    "backend.user",
+                    null,
+                    null,
+                    java.util.Map.of(
+                            "actorId", actor.id(),
+                            "targetId", target.id(),
+                            "before", java.util.Map.of(
+                                    "name", target.name(),
+                                    "status", target.status(),
+                                    "superAdmin", target.superAdmin()),
+                            "after", java.util.Map.of(
+                                    "name", updated.name(),
+                                    "status", updated.status(),
+                                    "superAdmin", updated.superAdmin())));
+        }
+        return updated;
     }
 
     private static void requireSuperAdmin(LocalUserPrincipal actor) {
