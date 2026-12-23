@@ -53,6 +53,8 @@ In development, CORS allows loopback origins. In production, set
 `/metrics` is restricted to superadmins and exposes request counters.
 `POST`, `PATCH`, `DELETE`, and `/events` use a per-user/IP token bucket;
 the default capacity is 120 requests per minute.
+Writes publish domain events where supported: institution, student, enrollment,
+user, group and membership mutations use the same best-effort publication path.
 
 To run the application directly, start MariaDB separately and provide the
 variables from `.env` to the process before running:

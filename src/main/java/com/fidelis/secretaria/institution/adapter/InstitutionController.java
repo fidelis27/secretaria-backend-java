@@ -16,14 +16,22 @@ import com.fidelis.secretaria.api.DatabaseOperationException;
 import com.fidelis.secretaria.institution.application.InstitutionService;
 import com.fidelis.secretaria.institution.domain.Institution;
 import com.fidelis.secretaria.security.LocalUserPrincipal;
+import com.fidelis.secretaria.event.application.EventService;
 
 @RestController
 @RequestMapping("/institutions")
 public class InstitutionController {
     private final InstitutionService institutionService;
+    private final EventService eventService;
 
     public InstitutionController(InstitutionService institutionService) {
+        this(institutionService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public InstitutionController(InstitutionService institutionService, EventService eventService) {
         this.institutionService = institutionService;
+        this.eventService = eventService;
     }
 
     @GetMapping
@@ -47,7 +55,16 @@ public class InstitutionController {
             throw new InstitutionForbiddenException();
         }
         try {
-            return institutionService.create(request.name(), request.cnpj());
+            Institution created = institutionService.create(request.name(), request.cnpj());
+            if (eventService != null) {
+                eventService.publishBestEffort(
+                        "INSTITUTION_CREATED",
+                        "backend.institution",
+                        null,
+                        List.of(created.id()),
+                        created);
+            }
+            return created;
         } catch (DataAccessException exception) {
             throw new DatabaseOperationException("could not create institution", exception);
         }

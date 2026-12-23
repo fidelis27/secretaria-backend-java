@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 
 import java.util.List;
 
@@ -15,11 +18,14 @@ import com.fidelis.secretaria.security.LocalUserPrincipal;
 import com.fidelis.secretaria.user.application.UserService;
 import com.fidelis.secretaria.user.domain.User;
 import com.fidelis.secretaria.user.domain.UserExceptions.*;
+import com.fidelis.secretaria.event.application.EventService;
 
 class UserControllerTest {
     private final UserService service =
             org.mockito.Mockito.mock(UserService.class);
-    private final UserController controller = new UserController(service);
+    private final EventService eventService =
+            org.mockito.Mockito.mock(EventService.class);
+    private final UserController controller = new UserController(service, eventService);
 
     @Test
     void onlySuperAdminCanListUsers() {
@@ -50,6 +56,12 @@ class UserControllerTest {
 
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertEquals(created, response.getBody());
+        verify(eventService).publishBestEffort(
+                eq("USER_CREATED"),
+                eq("backend.user"),
+                isNull(),
+                isNull(),
+                any());
     }
 
     @Test
