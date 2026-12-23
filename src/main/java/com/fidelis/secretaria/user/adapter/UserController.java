@@ -47,11 +47,27 @@ public class UserController {
             @AuthenticationPrincipal LocalUserPrincipal actor,
             @RequestBody CreateUserRequest request) {
         requireSuperAdmin(actor);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(userService.create(
-                        request.name(),
-                        request.email(),
-                        request.superAdmin() != null && request.superAdmin()));
+        User created = userService.create(
+                request.name(),
+                request.email(),
+                request.superAdmin() != null && request.superAdmin());
+        if (eventService != null) {
+            eventService.publishBestEffort(
+                    "USER_CREATED",
+                    "backend.user",
+                    null,
+                    null,
+                    java.util.Map.of(
+                            "actorId", actor.id(),
+                            "targetId", created.id(),
+                            "before", java.util.Map.of(),
+                            "after", java.util.Map.of(
+                                    "name", created.name(),
+                                    "email", created.email(),
+                                    "status", created.status(),
+                                    "superAdmin", created.superAdmin())));
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PatchMapping("/{userId}")

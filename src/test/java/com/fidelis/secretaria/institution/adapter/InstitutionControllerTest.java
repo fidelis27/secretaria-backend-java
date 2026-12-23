@@ -13,11 +13,15 @@ import org.junit.jupiter.api.Test;
 import com.fidelis.secretaria.institution.application.InstitutionService;
 import com.fidelis.secretaria.institution.domain.Institution;
 import com.fidelis.secretaria.security.LocalUserPrincipal;
+import com.fidelis.secretaria.event.application.EventService;
 
 class InstitutionControllerTest {
     private final InstitutionService institutionService =
             org.mockito.Mockito.mock(InstitutionService.class);
-    private final InstitutionController controller = new InstitutionController(institutionService);
+    private final EventService eventService =
+            org.mockito.Mockito.mock(EventService.class);
+    private final InstitutionController controller =
+            new InstitutionController(institutionService, eventService);
 
     @Test
     void superAdminListsAllInstitutions() {
@@ -61,6 +65,12 @@ class InstitutionControllerTest {
         assertEquals(
                 institution,
                 controller.create(user(true), new InstitutionController.CreateInstitutionRequest("Fatec", "123")));
+        verify(eventService).publishBestEffort(
+                "INSTITUTION_CREATED",
+                "backend.institution",
+                null,
+                List.of("institution-1"),
+                institution);
     }
 
     private static LocalUserPrincipal user(boolean superAdmin) {

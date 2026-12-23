@@ -105,7 +105,7 @@ paths:
     post:
       tags: [Institutions]
       summary: Create an institution (superadmin only)
-      description: Does not publish a domain event.
+      description: Publishes `INSTITUTION_CREATED` on a best-effort basis after the write.
       requestBody:
         required: true
         content:
@@ -441,7 +441,7 @@ paths:
       summary: Provision a local user (superadmin only)
       description: |
         Users must be provisioned locally before their first login (ADR 0002).
-        Does not publish a domain event.
+        Publishes `USER_CREATED` on a best-effort basis after the write.
       requestBody:
         required: true
         content:
@@ -558,7 +558,7 @@ paths:
     post:
       tags: [Groups]
       summary: Create a group (superadmin only)
-      description: Does not publish a domain event.
+      description: Publishes `GROUP_CREATED` on a best-effort basis after the write.
       requestBody:
         required: true
         content:
@@ -623,7 +623,7 @@ paths:
     post:
       tags: [Groups]
       summary: Add a member to a group (group admin or superadmin)
-      description: Does not publish a domain event.
+      description: Publishes `GROUP_MEMBERSHIP_CREATED` on a best-effort basis after the write.
       requestBody:
         required: true
         content:

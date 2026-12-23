@@ -59,8 +59,16 @@ public class GroupController {
         if (!user.superAdmin()) {
             throw new com.fidelis.secretaria.institution.adapter.InstitutionForbiddenException();
         }
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(groupService.create(request.institutionId(), request.name()));
+        Group created = groupService.create(request.institutionId(), request.name());
+        if (eventService != null) {
+            eventService.publishBestEffort(
+                    "GROUP_CREATED",
+                    "backend.group",
+                    null,
+                    List.of(created.institutionId()),
+                    created);
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @GetMapping("/groups/{groupId}/members")
@@ -79,6 +87,18 @@ public class GroupController {
         Group group = requireGroupExistsAndManaged(user, groupId);
         Membership membership = groupService.addMembership(
                 request.userId(), groupId, group.institutionId(), request.role());
+        if (eventService != null) {
+            eventService.publishBestEffort(
+                    "GROUP_MEMBERSHIP_CREATED",
+                    "backend.group",
+                    null,
+                    List.of(group.institutionId()),
+                    java.util.Map.of(
+                            "actorId", user.id(),
+                            "targetId", request.userId(),
+                            "before", java.util.Map.of(),
+                            "after", java.util.Map.of("role", membership.role())));
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(membership);
     }
 
