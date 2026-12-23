@@ -1,12 +1,10 @@
 # Secretaria Backend (Java)
 
 Java/Spring Boot rewrite of [secretaria-backend](https://github.com/fidelis27/secretaria-backend).
-The migration is being delivered in reviewed stages. The current stages provide
-the application foundation, MariaDB connectivity, compatible SQL migrations,
-the public database health check, and Supabase OIDC authentication bound to
-pre-provisioned local users. The institution list and create endpoints are
-available; the remaining business routes and domain events are still being
-migrated.
+This is the Java/Spring Boot port of the original API. It provides MariaDB
+connectivity and migrations, Supabase OIDC authentication bound to local users,
+institution/student/enrollment/group/user routes, audit events and WebSocket
+delivery, request metrics, rate limiting, and operational security headers.
 
 ## Requirements
 
@@ -74,5 +72,8 @@ Database migrations keep the original filenames and `schema_migrations` ledger
 so deployments can continue from the Go backend's existing schema. Development
 seed migrations are skipped when `APP_ENV=production`.
 
-See the original project for the API contract and remaining migration stages:
+The HTTP/WebSocket contract is documented in `docs/openapi.yaml`. Configuration
+variables are listed in `.env.example`.
+
+See the original project for API reference and architecture:
 https://github.com/fidelis27/secretaria-backend
